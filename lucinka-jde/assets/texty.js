@@ -43,8 +43,7 @@
       svetlo: 'Proud je zpátky',
       volani: '„Milane, co děláš?“',
     },
-    konec: { milane: '„Milane…“', milaneNahlas: 'Milane.', posun: '„Posuň se.“', posunNahlas: 'Posuň se.' },
-    volaniNahlas: 'Milane, co děláš?',
+    konec: { milane: '„Milane…“', posun: '„Posuň se.“' },
 
     prace: {
       pradlo: 'Milda skládá prádlo',

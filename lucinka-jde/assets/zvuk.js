@@ -1,8 +1,15 @@
-/* Všechny zvuky generované kódem (Web Audio) + hlas segry. */
+/* Všechny zvuky generované kódem (Web Audio) + nahraná hláška. */
 (function (g) {
   let ctx, vystup, hra, dozvuk, sum, smycky = null, nahravka = null, prvek = null, hraje = null;
 
   const ted = () => ctx.currentTime;
+
+  /* Zvuk může hře sebrat hovor, Siri nebo jiná aplikace. Dokud neběží, nic se nehraje
+     (jinak by se to po návratu ozvalo naráz), a hra se ho snaží vzít zpátky. */
+  let bezelo = false, uspano = false;
+  const nejde = () => !ctx || (bezelo && ctx.state !== 'running');
+  function ozivit() { if (ctx && !uspano && ctx.state !== 'running') ctx.resume().catch(() => {}); }
+  for (const typ of ['touchend', 'pointerup', 'click', 'keydown']) g.addEventListener(typ, ozivit, true); // iPhone to dovolí jen z klepnutí
 
   function buffer(sekundy, fn) {
     const n = Math.floor(ctx.sampleRate * sekundy), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
@@ -12,12 +19,14 @@
 
   /* Volat jen z klepnutí – iPhone jinak zvuk nepustí. */
   function odemkni() {
-    if (ctx) { ctx.resume(); return; }
+    uspano = false;
+    if (ctx) { ozivit(); return; }
     const AC = g.AudioContext || g.webkitAudioContext;
     if (!AC) return;
     try { navigator.audioSession.type = 'playback'; } catch { /* jen novější Safari */ }
     ctx = new AC();
-    ctx.resume();
+    ctx.addEventListener('statechange', () => { if (ctx.state === 'running') bezelo = true; else setTimeout(ozivit, 250); });
+    ozivit();
     vystup = ctx.createDynamicsCompressor();
     vystup.threshold.value = -10;
     vystup.connect(ctx.destination);
@@ -59,7 +68,7 @@
 
   /* ---------- segra ---------- */
   function krok(x, y) {
-    if (!ctx) return;
+    if (nejde()) return;
     const d = Math.hypot(x, y);
     const hl = Math.min(1, 3.4 / d) ** 1.35;             // hlasitost
     const zdi = ctx.createBiquadFilter();                // dálka = dunivější
@@ -75,7 +84,7 @@
   const uDveri = s => { const p = strana(s === 'L' ? -0.95 : 0.95); p.connect(hra); const m = ctx.createGain(); m.gain.value = 0.2; p.connect(m).connect(dozvuk); return p; };
 
   function klika(s) {
-    if (!ctx) return;
+    if (nejde()) return;
     const p = uDveri(s), t = ted();
     [0, 0.13].forEach((o, i) => {
       sumeni(p, { f: 2600 - i * 900, q: 3, t: t + o, hl: 0.9, doba: 0.035 });
@@ -84,7 +93,7 @@
     });
   }
   function vrzani(s, nahoru) {
-    if (!ctx) return;
+    if (nejde()) return;
     const p = uDveri(s), t = ted(), doba = nahoru ? 0.95 : 0.4;
     const o = ctx.createOscillator(), a = ctx.createGain(), chv = ctx.createOscillator(), chvG = ctx.createGain();
     o.type = 'sawtooth';
@@ -101,7 +110,7 @@
   }
 
   function zastaveni(s) { // šoupnutí pantofle: zastavila se
-    if (!ctx) return;
+    if (nejde()) return;
     const p = uDveri(s), t = ted();
     sumeni(p, { f: 1500, f2: 500, q: 1.1, t, nabeh: 0.03, hl: 0.75, doba: 0.2 });
     ton(p, { f: 95, f2: 55, t: t + 0.05, hl: 0.5, doba: 0.1 });
@@ -109,7 +118,7 @@
 
   /* ---------- Milda ---------- */
   function krknuti() {
-    if (!ctx) return;
+    if (nejde()) return;
     const t = ted(), doba = 0.75, o = ctx.createOscillator(), l = ctx.createOscillator(), lg = ctx.createGain(), f = ctx.createBiquadFilter(), a = ctx.createGain(), b = ctx.createGain();
     o.type = 'sawtooth'; o.frequency.setValueAtTime(82, t); o.frequency.linearRampToValueAtTime(112, t + 0.2); o.frequency.linearRampToValueAtTime(58, t + doba);
     l.type = 'square'; l.frequency.setValueAtTime(31, t); l.frequency.linearRampToValueAtTime(19, t + doba); lg.gain.value = 0.45; b.gain.value = 0.55; l.connect(lg).connect(b.gain); // drnčení
@@ -118,20 +127,20 @@
     o.connect(f).connect(b).connect(a).connect(hra); o.start(t); l.start(t); o.stop(t + doba); l.stop(t + doba);
   }
   function plechovka() {
-    if (!ctx) return;
+    if (nejde()) return;
     const t = ted();
     ton(hra, { typ: 'triangle', f: 2100, f2: 900, t, hl: 0.25, doba: 0.03 });
     sumeni(hra, { filtr: 'highpass', f: 3200, t: t + 0.03, hl: 0.4, doba: 0.28 });
     sumeni(hra, { filtr: 'highpass', f: 6000, t: t + 0.2, nabeh: 0.1, hl: 0.07, doba: 1.1 });
   }
   function lok() {
-    if (!ctx) return;
+    if (nejde()) return;
     const t = ted(), v = 0.9 + Math.random() * 0.2;
     ton(hra, { f: 170 * v, f2: 330 * v, t, nabeh: 0.02, hl: 0.26, doba: 0.09 });
     ton(hra, { f: 120 * v, f2: 210 * v, t: t + 0.13, nabeh: 0.02, hl: 0.2, doba: 0.08 });
   }
   function vydech() {
-    if (!ctx) return;
+    if (nejde()) return;
     const t = ted();
     ton(hra, { typ: 'triangle', f: 1700, f2: 1100, t, hl: 0.3, doba: 0.12 }); // prázdná plechovka na stole
     ton(hra, { typ: 'triangle', f: 1300, f2: 900, t: t + 0.1, hl: 0.16, doba: 0.1 });
@@ -139,20 +148,20 @@
   }
 
   function cinknuti() {
-    if (!ctx) return;
+    if (nejde()) return;
     const t = ted();
     [2350, 3120, 4480].forEach((f, i) => ton(hra, { typ: 'triangle', f, f2: f * .97, t: t + i * .012, hl: .2 - i * .05, doba: .35 }));
     ton(hra, { f: 420, f2: 300, t, hl: .3, doba: .07 });
   }
-  function zuchnuti() { if (!ctx) return; ton(hra, { f: 120, f2: 48, hl: .8, doba: .2 }); sumeni(hra, { f: 600, hl: .4, doba: .08 }); }
+  function zuchnuti() { if (nejde()) return; ton(hra, { f: 120, f2: 48, hl: .8, doba: .2 }); sumeni(hra, { f: 600, hl: .4, doba: .08 }); }
   function gol() { // hala vybuchne radostí
-    if (!ctx) return;
+    if (nejde()) return;
     const t = ted();
     sumeni(hra, { f: 700, f2: 1250, q: .7, t, nabeh: .35, hl: .5, doba: 2.6 });
     [233, 294].forEach(f => ton(hra, { typ: 'sawtooth', f, t: t + .1, nabeh: .04, hl: .09, doba: .9 }));
   }
   function vypadekProudu() {
-    if (!ctx) return;
+    if (nejde()) return;
     const t = ted();
     sumeni(hra, { f: 2200, q: 2, t, hl: .7, doba: .04 });
     ton(hra, { typ: 'sawtooth', f: 180, f2: 28, t, hl: .22, doba: .7 });
@@ -176,7 +185,7 @@
     smycky.uzly.forEach(u => u.stop()); smycky.a.disconnect(); smycky = null;
   }
   function tikej(dt, blizkost) {
-    if (!smycky) return;
+    if (!smycky || nejde()) return;
     if ((smycky.tik -= dt) <= 0) {
       smycky.tik += 1; smycky.tikNahoru = !smycky.tikNahoru;
       sumeni(hra, { f: smycky.tikNahoru ? 2900 : 2300, q: 6, hl: 0.13, doba: 0.025 });
@@ -193,7 +202,7 @@
   function umlc() { if (ctx) { hra.gain.cancelScheduledValues(ted()); hra.gain.setValueAtTime(0, ted()); } zastavPozadi(); }
   function obnov() { if (ctx) { hra.gain.cancelScheduledValues(ted()); hra.gain.setValueAtTime(1, ted()); } }
   function leknuti() {
-    if (!ctx) return;
+    if (nejde()) return;
     const t = ted();
     sumeni(vystup, { f: 3000, q: 2, t, hl: .8, doba: .03 }); // vypínač světla
     [311, 330, 467, 495, 740, 932].forEach(f => ton(vystup, { typ: 'sawtooth', f, f2: f * 0.94, t, hl: 0.15, doba: 0.75 }));
@@ -203,7 +212,7 @@
 
   /* ---------- hlas ---------- */
   function pripravHlas() {
-    // 1) nahrávka: přes Web Audio, protože to je klepnutím už odemčené a na iPhonu pak hraje kdykoli
+    // Jen nahrávka. Hlas telefonu (speechSynthesis) sem nepatří: na iPhonu sebere hře zvuk a kroky pak nejsou slyšet.
     fetch('assets/hlaska.mp3').then(o => o.ok ? o.arrayBuffer() : Promise.reject())
       .then(d => new Promise((ano, ne) => ctx.decodeAudioData(d, ano, ne)))
       .then(b => { nahravka = b; })
@@ -212,32 +221,16 @@
         a.preload = 'auto';
         a.addEventListener('canplaythrough', () => { prvek = a; }, { once: true });
       });
-    // 2) syntéza – také potřebuje odemknout klepnutím
-    if (g.speechSynthesis) {
-      speechSynthesis.getVoices();
-      const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u);
-    }
   }
-  function rekni(text) {
-    if (!ctx) return;
+  function rekni() { // hlavní hláška
+    if (nejde()) return;
     if (nahravka) {
       const a = ctx.createGain(); a.gain.value = 1.25;
       hraje = ctx.createBufferSource(); hraje.buffer = nahravka;
       hraje.connect(a).connect(vystup); hraje.start();
-    } else if (prvek) { prvek.currentTime = 0; prvek.play().catch(() => mluv(text)); }
-    else mluv(text);
-  }
-  function mluv(text, hlasitost = 1) {
-    if (!g.speechSynthesis) return;
-    const hlas = speechSynthesis.getVoices().find(v => /^cs\b|^cs[-_]/i.test(v.lang));
-    if (!hlas) return; // bez českého hlasu jen text
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.voice = hlas; u.lang = 'cs-CZ'; u.rate = 1.1; u.pitch = 1.35; u.volume = hlasitost;
-    speechSynthesis.speak(u);
+    } else if (prvek) { prvek.currentTime = 0; prvek.play().catch(() => {}); }
   }
   function zmlkni() {
-    if (g.speechSynthesis) speechSynthesis.cancel();
     if (hraje) { try { hraje.stop(); } catch { /* už dohrála */ } hraje = null; }
     if (prvek) prvek.pause();
   }
@@ -245,10 +238,8 @@
   g.Zvuk = {
     odemkni, krok, klika, vrzani, plechovka, lok, vydech, spustPozadi, zastavPozadi, tikej,
     umlc, obnov, leknuti, rekni, cinknuti, zuchnuti, gol, vypadekProudu,
-    promluv: text => { if (ctx) mluv(text); },
     zastaveni, krknuti,
-    zavolej: text => { if (ctx) mluv(text, 0.3); }, // z dálky, potichu
     zmlkni,
-    uspi: () => { if (ctx) ctx.suspend(); }, probud: () => { if (ctx) ctx.resume(); },
+    uspi: () => { uspano = true; if (ctx) ctx.suspend(); }, probud: () => { uspano = false; ozivit(); },
   };
 })(globalThis);

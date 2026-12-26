@@ -125,7 +125,7 @@
       case 'zastavila': Zvuk.zastaveni(u.strana); Scena.vlna(u.strana === 'L' ? -1 : 1, .8); break;
       case 'krknuti': Zvuk.krknuti(); obr.krk = 0; rada(T.udalosti.krknuti, 1.6); if (navigator.vibrate) navigator.vibrate(60); break;
       case 'vycerpan': rada(T.udalosti.vycerpan, 1.6); if (navigator.vibrate) navigator.vibrate([30, 40, 30]); break;
-      case 'volani': Zvuk.zavolej(T.volaniNahlas); rada(T.udalosti.volani, 2); break;
+      case 'volani': rada(T.udalosti.volani, 2); break;
       case 'nacapan': nacapan(u); break;
       case 'vyhra': vyhra(); break;
     }
@@ -179,7 +179,7 @@
       if (navigator.vibrate) navigator.vibrate([90, 40, 220]);
     }
     const hlasit = N.ticho + 0.35;
-    if (pred < hlasit && odNacapani >= hlasit) hlaska === T.hlavniHlaska ? Zvuk.rekni(hlaska) : Zvuk.promluv(hlaska);
+    if (pred < hlasit && odNacapani >= hlasit && hlaska === T.hlavniHlaska) Zvuk.rekni();
     if (faze === 'nacapani' && odNacapani >= N.ticho + N.vysledekPo) nastavFazi('vysledek');
   }
   /* Závěr: segra přijde, sedne si vedle a otevře si taky. [čas, co se stane] */
@@ -188,9 +188,9 @@
     [1.5, () => zprava(7)], [2, () => zprava(6)], [2.5, () => zprava(5)], [2.9, () => zprava(3.6)],
     [3.4, () => { Zvuk.klika('P'); Scena.vlna(1, 1, 'klika'); }],
     [4.1, () => Zvuk.vrzani('P', true)],
-    [4.8, () => { rada(T.konec.milane, 1.2); Zvuk.promluv(T.konec.milaneNahlas); }],
+    [4.8, () => { rada(T.konec.milane, 1.2); }],
     [K.pruchod, () => Zvuk.krok(3, 1)], [K.pruchod + .4, () => Zvuk.krok(1.8, 1)], [K.pruchod + .75, () => Zvuk.vrzani('P', false)],
-    [K.nohy, () => { Zvuk.zuchnuti(); rada(T.konec.posun, 1.2); Zvuk.promluv(T.konec.posunNahlas); }],
+    [K.nohy, () => { Zvuk.zuchnuti(); rada(T.konec.posun, 1.2); }],
     [K.jeji, () => Zvuk.plechovka()], [K.jeho, () => Zvuk.plechovka()],
     [K.cink, () => { Zvuk.cinknuti(); if (navigator.vibrate) navigator.vibrate(40); }],
     [K.gol, () => Zvuk.gol()],
