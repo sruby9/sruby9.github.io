@@ -134,7 +134,7 @@
   // Poprvé hlavní hláška vždy, potom z poloviny; zbytek se střídá, dokud se nevystřídají všechny.
   function vyberHlasku() {
     if (!ulozeno.umi.includes('hlaska')) { umi('hlaska'); return T.hlavniHlaska; }
-    if (Math.random() < CONFIG.hlavniHlaska) return T.hlavniHlaska;
+    if (!Zvuk.umiCesky() || Math.random() < CONFIG.hlavniHlaska) return T.hlavniHlaska;
     if (!dalsiHlasky.length) dalsiHlasky = T.dalsiHlasky.map(h => [Math.random(), h]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
     return dalsiHlasky.pop();
   }
@@ -179,7 +179,7 @@
       if (navigator.vibrate) navigator.vibrate([90, 40, 220]);
     }
     const hlasit = N.ticho + 0.35;
-    if (pred < hlasit && odNacapani >= hlasit && hlaska === T.hlavniHlaska) Zvuk.rekni();
+    if (pred < hlasit && odNacapani >= hlasit ) hlaska === T.hlavniHlaska ? Zvuk.rekni() : Zvuk.prectiTelefonem(hlaska);
     if (faze === 'nacapani' && odNacapani >= N.ticho + N.vysledekPo) nastavFazi('vysledek');
   }
   /* Závěr: segra přijde, sedne si vedle a otevře si taky. [čas, co se stane] */

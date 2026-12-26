@@ -6,9 +6,9 @@
 
   /* Zvuk může hře sebrat hovor, Siri nebo jiná aplikace. Dokud neběží, nic se nehraje
      (jinak by se to po návratu ozvalo naráz), a hra se ho snaží vzít zpátky. */
-  let bezelo = false, uspano = false;
+  let bezelo = false, uspano = false, mluvilTelefon = false;
   const nejde = () => !ctx || (bezelo && ctx.state !== 'running');
-  function ozivit() { if (ctx && !uspano && ctx.state !== 'running') ctx.resume().catch(() => {}); }
+  function ozivit() { if (ctx && !uspano && !mluvilTelefon && ctx.state !== 'running') ctx.resume().catch(() => {}); }
   for (const typ of ['touchend', 'pointerup', 'click', 'keydown']) g.addEventListener(typ, ozivit, true); // iPhone to dovolí jen z klepnutí
 
   function buffer(sekundy, fn) {
@@ -20,12 +20,16 @@
   /* Volat jen z klepnutí – iPhone jinak zvuk nepustí. */
   function odemkni() {
     uspano = false;
+    if (ctx && mluvilTelefon) { // telefon hře zvuk sebral a iPhone ho nevrací: založit nový
+      speechSynthesis.cancel(); mluvilTelefon = false;
+      zastavPozadi(); ctx.close().catch(() => {}); ctx = null; bezelo = false; hraje = null;
+    }
     if (ctx) { ozivit(); return; }
     const AC = g.AudioContext || g.webkitAudioContext;
     if (!AC) return;
     try { navigator.audioSession.type = 'playback'; } catch { /* jen novější Safari */ }
-    ctx = new AC();
-    ctx.addEventListener('statechange', () => { if (ctx.state === 'running') bezelo = true; else setTimeout(ozivit, 250); });
+    const novy = ctx = new AC();
+    novy.addEventListener('statechange', () => { if (novy !== ctx) return; if (ctx.state === 'running') bezelo = true; else setTimeout(ozivit, 250); });
     ozivit();
     vystup = ctx.createDynamicsCompressor();
     vystup.threshold.value = -10;
@@ -35,7 +39,7 @@
     dozvuk = ctx.createConvolver();
     dozvuk.buffer = buffer(1.1, k => (Math.random() * 2 - 1) * Math.pow(1 - k, 3.5));
     dozvuk.connect(hra);
-    pripravHlas();
+    if (!nahravka && !prvek) pripravHlas();
   }
 
   /* ---------- stavebnice ---------- */
@@ -212,7 +216,10 @@
 
   /* ---------- hlas ---------- */
   function pripravHlas() {
-    // Jen nahrávka. Hlas telefonu (speechSynthesis) sem nepatří: na iPhonu sebere hře zvuk a kroky pak nejsou slyšet.
+    if (g.speechSynthesis) { // hlas telefonu se taky odemyká klepnutím
+      speechSynthesis.getVoices();
+      const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u);
+    }
     fetch('assets/hlaska.mp3').then(o => o.ok ? o.arrayBuffer() : Promise.reject())
       .then(d => new Promise((ano, ne) => ctx.decodeAudioData(d, ano, ne)))
       .then(b => { nahravka = b; })
@@ -230,14 +237,26 @@
       hraje.connect(a).connect(vystup); hraje.start();
     } else if (prvek) { prvek.currentTime = 0; prvek.play().catch(() => {}); }
   }
+  /* Hlas telefonu: jen při načapání, nikdy během hry! Na iPhonu sebere hře zvuk,
+     takže by nebyly slyšet kroky. Nový zvuk si hra založí v odemkni() při dalším klepnutí. */
+  const ceskyHlas = () => g.speechSynthesis && speechSynthesis.getVoices().find(v => /^cs([-_]|$)/i.test(v.lang));
+  function prectiTelefonem(text) {
+    const hlas = ceskyHlas();
+    if (!hlas) return;
+    mluvilTelefon = true;
+    const u = new SpeechSynthesisUtterance(text);
+    u.voice = hlas; u.lang = 'cs-CZ'; u.rate = 1.1; u.pitch = 1.35;
+    speechSynthesis.speak(u);
+  }
   function zmlkni() {
+    if (mluvilTelefon) speechSynthesis.cancel();
     if (hraje) { try { hraje.stop(); } catch { /* už dohrála */ } hraje = null; }
     if (prvek) prvek.pause();
   }
 
   g.Zvuk = {
     odemkni, krok, klika, vrzani, plechovka, lok, vydech, spustPozadi, zastavPozadi, tikej,
-    umlc, obnov, leknuti, rekni, cinknuti, zuchnuti, gol, vypadekProudu,
+    umlc, obnov, leknuti, rekni, prectiTelefonem, umiCesky: () => !!ceskyHlas(), cinknuti, zuchnuti, gol, vypadekProudu,
     zastaveni, krknuti,
     zmlkni,
     uspi: () => { uspano = true; if (ctx) ctx.suspend(); }, probud: () => { uspano = false; ozivit(); },

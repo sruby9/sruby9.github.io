@@ -96,7 +96,7 @@
     prvniProdleva: 2,                 // klid na začátku noci
     sance: { dvere: 0.5, druhaStrana: 0.3 }, // jinak zajde do ložnice nebo koupelny
 
-    hlavniHlaska: 1,         // podíl hlavní hlášky; 1 = vždy, protože jen ta je namluvená (zadání: 0.5)
+    hlavniHlaska: 0.5,       // podíl nahrané hlavní hlášky, zbytek čte telefon; první načapání ji má vždy
     nacapani: { ticho: 0.4, vysledekPo: 3.4, preskocitPo: 1.4 },
     vypadekPo: 1.1,          // v noci bez proudu ještě chvíli svítí
     maxSnimek: 0.1,          // delší zásek hru zpomalí, neposkočí
