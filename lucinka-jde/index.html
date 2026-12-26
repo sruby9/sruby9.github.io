@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Lucinka jde</title>
+<meta name="claude:search" content="Lucinka jde je česká komediální hororová hra do mobilu. Hráč leží na gauči v tmavém obýváku, drží tlačítko a dopíjí pivo, poslouchá kroky a před otevřením dveří musí začít předstírat práci. Má pět nocí a nekonečnou, Lucinka postupně přidává finty. Kreslený 2D styl, stealth a reakční hra na dvě tlačítka.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#0c0912">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="assets/ikona-192.png">
+<link rel="apple-touch-icon" href="assets/ikona-180.png">
+<meta name="apple-mobile-web-app-title" content="Lucinka jde">
+<link rel="stylesheet" href="assets/styl.css">
+</head>
+<body>
+<main id="hra" data-faze="uvod">
+  <canvas id="platno" role="img" aria-label="Tmavý obývák: televize, stolek, dvoje dveře"></canvas>
+
+  <header id="lista">
+    <p id="noc"></p>
+    <div id="zasoba" role="img"></div>
+    <button id="pauzaTl" type="button"><i></i><i></i></button>
+  </header>
+  <p id="napoveda" aria-live="polite"></p>
+
+  <div id="ovladani">
+    <button id="tlPivo" class="akce" type="button"><span class="hladina"></span><b></b><span class="krk"><i></i></span></button>
+    <button id="tlDelam" class="akce" type="button"><span class="hladina"></span><b></b></button>
+  </div>
+
+  <section id="uvod" class="vrstva">
+    <h1></h1>
+    <p id="podtitul"></p>
+    <div class="spodek">
+      <div id="noci" role="group"></div>
+      <button id="start" class="hlavni" type="button"></button>
+      <p id="sluchatka"></p>
+      <p id="klavesy"></p>
+      <label><input id="vlnka" type="checkbox" checked><span></span></label>
+    </div>
+  </section>
+
+  <p id="hlaska" aria-live="assertive"></p>
+
+  <section id="vysledek" class="vrstva">
+    <dl></dl>
+    <p id="proc"></p>
+    <button id="znovu" class="hlavni" type="button"></button>
+    <button class="zpet" type="button"></button>
+  </section>
+
+  <section id="vyhra" class="vrstva">
+    <h2></h2>
+    <p id="dovetek"></p>
+    <div class="spodek">
+      <p id="casVyhry"></p>
+      <button id="dal" class="hlavni" type="button"></button>
+      <button id="znovuVyhra" type="button"></button>
+      <button class="zpet" type="button"></button>
+    </div>
+  </section>
+
+  <section id="pauza"><h2></h2><p></p><button class="zpet" type="button"></button></section>
+  <aside id="ladeni" hidden></aside>
+</main>
+<script src="assets/config.js"></script>
+<script src="assets/texty.js"></script>
+<script src="assets/logika.js"></script>
+<script src="assets/zvuk.js"></script>
+<script src="assets/scena.js"></script>
+<script src="assets/hra.js"></script>
+</body>
+</html>
