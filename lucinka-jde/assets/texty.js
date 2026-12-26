@@ -41,7 +41,6 @@
       vycerpan: 'Došla ti Výdrž!',
       tma: 'Zase vypadl proud',
       svetlo: 'Proud je zpátky',
-      volani: '„Milane, co děláš?“',
     },
     konec: { milane: '„Milane…“', posun: '„Posuň se.“' },
 
@@ -53,7 +52,9 @@
     },
 
     hlavniHlaska: 'Milane, neválej se tu jak starej fotr!',
-    dalsiHlasky: [
+    // Volá během hry z jiného pokoje. Pořadí odpovídá souborům assets/volani-1.mp3 až volani-5.mp3.
+    volani: [
+      'Milane, co děláš?',
       'To je dneska kolikátý, Milane?',
       'Ten gauč už má tvůj tvar!',
       'Jasně. A nádobí se umyje samo, že jo?',

@@ -56,7 +56,8 @@
       navratDruhy: [0.6, 1],
       navratKroky: 1,                 // dva kroky od dveří
       navratZastaveni: 0.5,           // slyšitelně se zastaví
-      volaniPauza: 14,
+      volaniPauza: 11,                // nejdřív po tolika s zavolá znovu
+      volaniTrva: 3,                  // po tu dobu stojí, aby hlas nepřekryl kroky
       nejvicFint: 0.8,                // vždy zbude šance na obyčejnou kontrolu
     },
     zvyky: { uceni: 0.35, pijeDo: 1 },// jak rychle se učí; „pije hned“ = do 1 s od zavření
@@ -65,29 +66,29 @@
     noci: [
       {
         id: 'patek', piva: 3, rychlost: 1.5, prodleva: [0.5, 2.2], nejdelsiKlid: 13,
-        krknuti: false, proud: true, finty: {}, volani: 0, napoveda: true,
+        krknuti: false, proud: true, finty: {}, volani: 0.7, napoveda: true,
         ubytekVydrze: 8,     // na rozkoukanou; další noci mají vydrz.ubytek
       },
       {
         id: 'sobota', piva: 3, rychlost: 1.55, prodleva: [0.4, 1.9], nejdelsiKlid: 13,
-        krknuti: true, proud: true, finty: { plany: 0.4 }, volani: 0,
+        krknuti: true, proud: true, finty: { plany: 0.4 }, volani: 0.7,
       },
       {
         id: 'nedele', piva: 3, rychlost: 1.6, prodleva: [0.4, 1.7], nejdelsiKlid: 12,
-        krknuti: true, proud: true, finty: { navrat: 0.45, plany: 0.15 }, volani: 0.35,
+        krknuti: true, proud: true, finty: { navrat: 0.45, plany: 0.15 }, volani: 0.7,
       },
       {
         id: 'pondeli', piva: 3, rychlost: 1.65, prodleva: [0.3, 1.5], nejdelsiKlid: 12,
-        krknuti: true, proud: false, finty: { ticho: 0.5, plany: 0.2 }, volani: 0.35,
+        krknuti: true, proud: false, finty: { ticho: 0.5, plany: 0.2 }, volani: 0.7,
       },
       {
         id: 'svatek', piva: 3, rychlost: 2, prodleva: [0.2, 1], nejdelsiKlid: 11,
-        krknuti: true, proud: true, finty: { ticho: 0.25, navrat: 0.25, plany: 0.25 }, volani: 0.4, ucise: true, finale: true,
+        krknuti: true, proud: true, finty: { ticho: 0.25, navrat: 0.25, plany: 0.25 }, volani: 0.7, ucise: true, finale: true,
       },
       {
         // rychlost a finty rostou s vypitými pivy až na plnou hodnotu
         id: 'nekonecna', piva: Infinity, rychlost: 2.3, prodleva: [0.2, 1], nejdelsiKlid: 11,
-        krknuti: true, proud: true, finty: { ticho: 0.3, navrat: 0.3, plany: 0.3 }, volani: 0.4, ucise: true,
+        krknuti: true, proud: true, finty: { ticho: 0.3, navrat: 0.3, plany: 0.3 }, volani: 0.7, ucise: true,
         narust: { piv: 8, rychlostOd: 1.5, fintyOd: 0.3 },
         vypadky: { cyklus: 5, tma: 2 }, // z každých pěti piv se poslední dvě pijí potmě
       },
@@ -96,7 +97,6 @@
     prvniProdleva: 2,                 // klid na začátku noci
     sance: { dvere: 0.5, druhaStrana: 0.3 }, // jinak zajde do ložnice nebo koupelny
 
-    hlavniHlaska: 0.5,       // podíl nahrané hlavní hlášky, zbytek čte telefon; první načapání ji má vždy
     nacapani: { ticho: 0.4, vysledekPo: 3.4, preskocitPo: 1.4 },
     vypadekPo: 1.1,          // v noci bez proudu ještě chvíli svítí
     maxSnimek: 0.1,          // delší zásek hru zpomalí, neposkočí

@@ -44,7 +44,8 @@
   $('uvod').querySelector('label span').textContent = T.vlnka;
   $('tlPivo').querySelector('b').textContent = CONFIG.napoj.tlacitko;
   $('tlDelam').querySelector('b').textContent = T.delam;
-  let hlaska = T.hlavniHlaska, dalsiHlasky = [];
+  $('hlaska').textContent = T.hlavniHlaska;
+  let poradiVolani = [];
   $('znovu').textContent = T.vysledek.znovu;
   $('znovuVyhra').textContent = T.vyhra.znovu;
   $('pauza').querySelector('h2').textContent = T.pauza.nadpis;
@@ -82,7 +83,7 @@
   function zacniNoc(n = cislNoc) {
     cislNoc = n;
     const noc = CONFIG.noci[n];
-    Zvuk.odemkni(); Zvuk.zmlkni(); Zvuk.obnov(); Zvuk.zastavPozadi(); Zvuk.spustPozadi(); Zvuk.plechovka(); zhaslo = false; konecT = 0; koren.classList.remove('poKonci');
+    Zvuk.odemkni(T.volani.length); Zvuk.zmlkni(); Zvuk.obnov(); Zvuk.zastavPozadi(); Zvuk.spustPozadi(); Zvuk.plechovka(); zhaslo = false; konecT = 0; koren.classList.remove('poKonci');
     hra = vytvorHru(CONFIG, noc, Math.random, ulozeno.zvyky);
     $('tlPivo').querySelector('.krk').hidden = !noc.krknuti;
     cte = 0; posledniLok = 0;
@@ -125,18 +126,15 @@
       case 'zastavila': Zvuk.zastaveni(u.strana); Scena.vlna(u.strana === 'L' ? -1 : 1, .8); break;
       case 'krknuti': Zvuk.krknuti(); obr.krk = 0; rada(T.udalosti.krknuti, 1.6); if (navigator.vibrate) navigator.vibrate(60); break;
       case 'vycerpan': rada(T.udalosti.vycerpan, 1.6); if (navigator.vibrate) navigator.vibrate([30, 40, 30]); break;
-      case 'volani': rada(T.udalosti.volani, 2); break;
+      case 'volani': { const i = dalsiVolani(); Zvuk.zavolej(i, u.x); rada(`„${T.volani[i]}“`, 2.6); break; }
       case 'nacapan': nacapan(u); break;
       case 'vyhra': vyhra(); break;
     }
   }
 
-  // Poprvé hlavní hláška vždy, potom z poloviny; zbytek se střídá, dokud se nevystřídají všechny.
-  function vyberHlasku() {
-    if (!ulozeno.umi.includes('hlaska')) { umi('hlaska'); return T.hlavniHlaska; }
-    if (!Zvuk.umiCesky() || Math.random() < CONFIG.hlavniHlaska) return T.hlavniHlaska;
-    if (!dalsiHlasky.length) dalsiHlasky = T.dalsiHlasky.map(h => [Math.random(), h]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-    return dalsiHlasky.pop();
+  function dalsiVolani() { // střídají se; žádné se neopakuje, dokud nezazní všechna
+    if (!poradiVolani.length) poradiVolani = T.volani.map((_, i) => [Math.random(), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    return poradiVolani.pop();
   }
   function kolikVypil() { // nekonečná noc: místo zbytku počítáme vypité
     const V = T.vysledek, id = CONFIG.noci[cislNoc].id, vypil = Math.floor(hra.vypito * 10) / 10, drive = ulozeno.rekordy[id] || 0;
@@ -144,7 +142,6 @@
     return [[V.vypito, `${cislo(vypil)} ${CONFIG.napoj.genitiv}`], [V.rekord, vypil > drive ? V.novyRekord : `${cislo(drive)} ${CONFIG.napoj.genitiv}`]];
   }
   function nacapan(u) {
-    hlaska = vyberHlasku(); $('hlaska').textContent = hlaska;
     nastavFazi('nacapani'); odNacapani = 0; vyprask = false; pustVse(); zvi(null);
     Zvuk.umlc();
     const p = hra.posledni, V = T.vysledek;
@@ -179,7 +176,7 @@
       if (navigator.vibrate) navigator.vibrate([90, 40, 220]);
     }
     const hlasit = N.ticho + 0.35;
-    if (pred < hlasit && odNacapani >= hlasit ) hlaska === T.hlavniHlaska ? Zvuk.rekni() : Zvuk.prectiTelefonem(hlaska);
+    if (pred < hlasit && odNacapani >= hlasit ) Zvuk.rekni();
     if (faze === 'nacapani' && odNacapani >= N.ticho + N.vysledekPo) nastavFazi('vysledek');
   }
   /* Závěr: segra přijde, sedne si vedle a otevře si taky. [čas, co se stane] */

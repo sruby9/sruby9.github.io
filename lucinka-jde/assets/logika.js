@@ -29,7 +29,7 @@
         stav: 'CHODI', uzel: CONFIG.start[Math.floor(nahoda() * CONFIG.start.length)],
         z: null, do: null, ujeto: 0, delka: 0, pres: null, odstup: 0,
         t: 0, cekej: CONFIG.prvniProdleva, rozhodnuto: null, strana: null, kouka: 0, vidi: false,
-        finta: null, druhy: false, podezreni: false,
+        finta: null, druhy: false, podezreni: false, vola: false,
       },
       zvyky: { ...NOVE_ZVYKY, ...zvyky },
       posledni: null,            // co předcházelo kontrole – pro vysvětlení na konci
@@ -75,7 +75,7 @@
     /* ---------- Segra ---------- */
     function zaslechla() { // jde najisto k obýváku; šestivteřinová pauza platí dál
       s.podezreni = true;
-      if (s.stav === 'CHODI' && !s.do) s.cekej = Math.min(s.cekej, s.t + 0.4);
+      if (s.stav === 'CHODI' && !s.do && !s.vola) s.cekej = Math.min(s.cekej, s.t + 0.4);
     }
 
     function vyraz(kam, stav) {
@@ -107,9 +107,12 @@
     const spechaKeDverim = () => s.podezreni || klid() > noc.nejdelsiKlid;
 
     function rozhodni() {
-      if (noc.volani && hra.cas - posledniVolani > F.volaniPauza && nahoda() < noc.volani) {
+      s.vola = false;
+      if (noc.volani && hra.kontrol > 0 && !spechaKeDverim() && hra.cas - posledniVolani > F.volaniPauza && nahoda() < noc.volani) {
         posledniVolani = hra.cas;
         hlas('volani', { x: poloha().x });
+        s.vola = true; s.t = 0; s.cekej = F.volaniTrva;
+        return;
       }
       const strana = s.uzel === 'chodba' ? 'L' : s.uzel === 'kuchyn' ? 'P' : null;
       if (!strana) return vyraz('chodba', 'CHODI'); // z ložnice a koupelny vede jen chodba
