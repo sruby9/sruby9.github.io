@@ -1,7 +1,7 @@
 /* Offline: nejdřív síť (ať je vždy nová verze), bez signálu poslední uložená. */
 const SKLAD = 'lucinka-jde';
 const SOUBORY = ['./', 'index.html', 'manifest.webmanifest',
-  ...['styl.css', 'config.js', 'texty.js', 'logika.js', 'zvuk.js', 'scena.js', 'hra.js', 'ikona-180.png', 'ikona-192.png', 'ikona-512.png',
+  ...['styl.css', 'config.js', 'texty.js', 'logika.js', 'zvuk.js', 'scena.js', 'hra.js', 'hlaska.mp3', 'ikona-180.png', 'ikona-192.png', 'ikona-512.png',
     'grenze-gotisch-latin-wght-normal.woff2', 'grenze-gotisch-latin-ext-wght-normal.woff2',
     'rubik-latin-wght-normal.woff2', 'rubik-latin-ext-wght-normal.woff2'].map(s => 'assets/' + s)];
 

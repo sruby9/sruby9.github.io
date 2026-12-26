@@ -1,6 +1,6 @@
 /* Všechny zvuky generované kódem (Web Audio) + hlas segry. */
 (function (g) {
-  let ctx, vystup, hra, dozvuk, sum, smycky = null, nahravka = null, nahravkaOk = false;
+  let ctx, vystup, hra, dozvuk, sum, smycky = null, nahravka = null, prvek = null, hraje = null;
 
   const ted = () => ctx.currentTime;
 
@@ -203,17 +203,15 @@
 
   /* ---------- hlas ---------- */
   function pripravHlas() {
-    // 1) nahrávka, pokud v assets/ je; přehrání v klepnutí ji na iPhonu odemkne
-    const a = new Audio();
-    a.preload = 'auto';
-    a.addEventListener('canplaythrough', () => { nahravkaOk = true; });
-    a.addEventListener('error', () => { nahravkaOk = false; });
-    a.src = 'assets/hlaska.mp3';
-    a.muted = true;
-    const p = a.play();
-    const srovnej = () => { a.pause(); try { a.currentTime = 0; } catch { /* nenačteno */ } a.muted = false; };
-    if (p) p.then(srovnej, () => { a.muted = false; }); else srovnej();
-    nahravka = a;
+    // 1) nahrávka: přes Web Audio, protože to je klepnutím už odemčené a na iPhonu pak hraje kdykoli
+    fetch('assets/hlaska.mp3').then(o => o.ok ? o.arrayBuffer() : Promise.reject())
+      .then(d => new Promise((ano, ne) => ctx.decodeAudioData(d, ano, ne)))
+      .then(b => { nahravka = b; })
+      .catch(() => { // hra otevřená ze souboru: fetch nejde, zbývá prvek <audio>
+        const a = new Audio('assets/hlaska.mp3');
+        a.preload = 'auto';
+        a.addEventListener('canplaythrough', () => { prvek = a; }, { once: true });
+      });
     // 2) syntéza – také potřebuje odemknout klepnutím
     if (g.speechSynthesis) {
       speechSynthesis.getVoices();
@@ -222,8 +220,12 @@
   }
   function rekni(text) {
     if (!ctx) return;
-    if (nahravkaOk) { nahravka.currentTime = 0; nahravka.play().catch(() => mluv(text)); return; }
-    mluv(text);
+    if (nahravka) {
+      const a = ctx.createGain(); a.gain.value = 1.25;
+      hraje = ctx.createBufferSource(); hraje.buffer = nahravka;
+      hraje.connect(a).connect(vystup); hraje.start();
+    } else if (prvek) { prvek.currentTime = 0; prvek.play().catch(() => mluv(text)); }
+    else mluv(text);
   }
   function mluv(text, hlasitost = 1) {
     if (!g.speechSynthesis) return;
@@ -236,7 +238,8 @@
   }
   function zmlkni() {
     if (g.speechSynthesis) speechSynthesis.cancel();
-    if (nahravka && nahravkaOk) nahravka.pause();
+    if (hraje) { try { hraje.stop(); } catch { /* už dohrála */ } hraje = null; }
+    if (prvek) prvek.pause();
   }
 
   g.Zvuk = {
