@@ -35,7 +35,7 @@
     dozvuk = ctx.createConvolver();
     dozvuk.buffer = buffer(1.1, k => (Math.random() * 2 - 1) * Math.pow(1 - k, 3.5));
     dozvuk.connect(hra);
-    pripravHlas(); pripravVolani(kolikVolani);
+    pripravKrknuti(); pripravHlas(); pripravVolani(kolikVolani);
   }
 
   /* ---------- stavebnice ---------- */
@@ -117,14 +117,66 @@
   }
 
   /* ---------- Milda ---------- */
+  /* Krknutí: nepravidelné rázy v krku (jako drnčení) rozezní pusu, která se otevře do „bué“ a zase zavře.
+     Spočítá se jednou předem. Každá varianta: délka v s, výška rázů v Hz, vlhkost 0–1. */
+  const KRKNUTI = [
+    { doba: 1.15, vyska: 74, vlhko: 0.35 }, // poctivé
+    { doba: 1.35, vyska: 60, vlhko: 0.5 },  // hluboké, od podlahy
+    { doba: 0.95, vyska: 88, vlhko: 0.25 }, // krátké a hlasité
+  ];
+  function vyrobKrknuti(sr, { doba, vyska, vlhko }) {
+    const n = Math.floor(sr * doba), d = new Float32Array(n);
+    const mezi = (body, k) => { // lomená čára [[čas 0–1, hodnota], …]
+      let i = 1; while (i < body.length - 1 && k > body[i][0]) i++;
+      const [x0, y0] = body[i - 1], [x1, y1] = body[i];
+      return y0 + (y1 - y0) * Math.max(0, Math.min(1, (k - x0) / (x1 - x0)));
+    };
+    const pusa = [ // rezonance pusy: frekvence v čase, šířka, síla
+      { f: [[0, 300], [0.25, 640], [0.6, 700], [1, 400]], sirka: 110, sila: 1 },
+      { f: [[0, 750], [0.25, 1050], [0.6, 1250], [1, 900]], sirka: 140, sila: 0.75 },
+      { f: [[0, 2100], [0.4, 2450], [1, 2200]], sirka: 220, sila: 0.35 },
+      { f: [[0, 3300], [1, 3200]], sirka: 320, sila: 0.16 },
+    ].map(r => ({ ...r, y1: 0, y2: 0 }));
+    const rytmus = [[0, 0.8], [0.18, 1.25], [0.5, 1.05], [0.8, 0.75], [1, 0.42]];  // ke konci se rozpadá na jednotlivé rázy
+    const hlasitost = [[0, 0], [0.03, 0.9], [0.1, 0.65], [0.3, 1], [0.65, 0.9], [0.88, 0.5], [1, 0]];
+    let faze = 1, krok = 0, raz = 0, sila = 1, nejvic = 0;
+    for (let i = 0; i < n; i++) {
+      const k = i / n;
+      faze += krok;
+      if (faze >= 1) { // další ráz; každý je trochu jinak dlouhý a silný
+        faze -= 1; raz = 0;
+        krok = vyska * mezi(rytmus, k) * (0.84 + Math.random() * 0.32) / sr;
+        sila = Math.random() < 0.14 ? 0.3 : 0.7 + Math.random() * 0.3;
+      }
+      const t = raz++ / sr, sum = Math.random() * 2 - 1;
+      const buzeni = sila * (Math.exp(-t * 900) + sum * vlhko * Math.exp(-t * 260)) + sum * 0.012;
+      let y = 0;
+      for (const r of pusa) {
+        const R = Math.exp(-Math.PI * r.sirka / sr), w = 2 * Math.PI * mezi(r.f, k) / sr;
+        const v = buzeni * 2 * Math.sin(w) + 2 * R * Math.cos(w) * r.y1 - R * R * r.y2;
+        r.y2 = r.y1; r.y1 = v; y += v * r.sila;
+      }
+      d[i] = y * mezi(hlasitost, k);
+      nejvic = Math.max(nejvic, Math.abs(d[i]));
+    }
+    for (let i = 0; i < n; i++) d[i] = Math.tanh(d[i] / nejvic * 2.2); // lehké přebuzení, ať je slyšet i z malého reproduktoru
+    return d;
+  }
+  let krkance = [], poslKrk = -1;
+  function pripravKrknuti() {
+    krkance = KRKNUTI.map(v => {
+      const d = vyrobKrknuti(ctx.sampleRate, v), b = ctx.createBuffer(1, d.length, ctx.sampleRate);
+      b.getChannelData(0).set(d);
+      return b;
+    });
+  }
   function krknuti() {
-    if (nejde()) return;
-    const t = ted(), doba = 0.75, o = ctx.createOscillator(), l = ctx.createOscillator(), lg = ctx.createGain(), f = ctx.createBiquadFilter(), a = ctx.createGain(), b = ctx.createGain();
-    o.type = 'sawtooth'; o.frequency.setValueAtTime(82, t); o.frequency.linearRampToValueAtTime(112, t + 0.2); o.frequency.linearRampToValueAtTime(58, t + doba);
-    l.type = 'square'; l.frequency.setValueAtTime(31, t); l.frequency.linearRampToValueAtTime(19, t + doba); lg.gain.value = 0.45; b.gain.value = 0.55; l.connect(lg).connect(b.gain); // drnčení
-    f.type = 'lowpass'; f.Q.value = 5; f.frequency.setValueAtTime(420, t); f.frequency.linearRampToValueAtTime(950, t + 0.25); f.frequency.linearRampToValueAtTime(330, t + doba);
-    a.gain.setValueAtTime(0.0001, t); a.gain.linearRampToValueAtTime(0.6, t + 0.05); a.gain.setValueAtTime(0.6, t + 0.45); a.gain.linearRampToValueAtTime(0.0001, t + doba);
-    o.connect(f).connect(b).connect(a).connect(hra); o.start(t); l.start(t); o.stop(t + doba); l.stop(t + doba);
+    if (nejde() || !krkance.length) return;
+    poslKrk = (poslKrk + 1 + Math.floor(Math.random() * (krkance.length - 1))) % krkance.length; // nikdy dvakrát totéž
+    const z = ctx.createBufferSource(), a = ctx.createGain(), m = ctx.createGain();
+    z.buffer = krkance[poslKrk]; z.playbackRate.value = 0.95 + Math.random() * 0.1;
+    a.gain.value = 1.1; m.gain.value = 0.22;
+    z.connect(a).connect(hra); a.connect(m).connect(dozvuk); z.start();
   }
   function plechovka() {
     if (nejde()) return;
